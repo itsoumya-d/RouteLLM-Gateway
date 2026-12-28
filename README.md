@@ -43,10 +43,22 @@ prompt ──▶ semantic cache ──hit──▶ cached completion ($0, ~0 ms)
 
 ```bash
 node bin/route-gateway.mjs --port 8788
+# Listens on 127.0.0.1 unless --host says otherwise
 # POST /v1/chat/completions      OpenAI-compatible, stream=true supported
 # POST /v1/messages              Anthropic-compatible shape
 # GET  /health, /metrics
 ```
+
+```bash
+curl http://127.0.0.1:8788/v1/chat/completions \
+  -H 'content-type: application/json' \
+  -d '{"messages":[{"role":"user","content":"What is 40 + 75?"}]}'
+```
+
+A request the server cannot use gets a JSON error, `{"error":"..."}`: `400` for
+invalid JSON or missing or wrongly typed fields, `413` for a body over 1 MiB,
+`415` for a content type other than JSON. Any other failure while answering is a
+`500` for that request, and the server keeps running.
 
 `HttpProvider` is a real OpenAI-compatible adapter for OpenAI, xAI Grok, vLLM,
 Ollama, or any endpoint that speaks `POST /chat/completions`. The benchmark
@@ -101,10 +113,11 @@ measurements and must not be presented as such. Pareto data:
 
 ## Tests
 
-`npm test` — 16 tests covering router fitting/calibration, cache paraphrase hits
+`npm test` — 67 tests covering router fitting/calibration, cache paraphrase hits
 and numeric guards, schema validation, routing/caching, schema fallback,
-streaming, HTTP/SSE/Anthropic surfaces, the Pareto target thresholds, and the
-`HttpProvider` adapter against a local fake `chat/completions` server
+streaming, HTTP/SSE/Anthropic surfaces, malformed requests, the start command,
+the Pareto target thresholds, and the `HttpProvider` adapter against a local
+fake `chat/completions` server
 (auth/model forwarding, parsing, non-2xx errors, missing content, gateway
 integration).
 

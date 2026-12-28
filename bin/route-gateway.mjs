@@ -1,20 +1,30 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 import { readFileSync } from "node:fs";
+import { parseArgs } from "node:util";
 import { BradleyTerryRouter } from "../src/router.js";
 import { SemanticCache } from "../src/cache.js";
 import { MockProvider } from "../src/providers.js";
 import { createGateway } from "../src/gateway.js";
 import { startGateway } from "../src/server.js";
 
+const usage = "Usage: route-gateway [--port 8788] [--host 127.0.0.1]\n  POST /v1/chat/completions | /v1/messages | GET /health";
 const args = process.argv.slice(2);
 if (args[0] === "--version") { console.log("0.1.0"); process.exit(0); }
 if (args[0] === "--help") {
-  console.error("Usage: route-gateway [--port 8788] [--host 127.0.0.1]\n  POST /v1/chat/completions | /v1/messages | GET /health");
+  console.error(usage);
   process.exit(0);
 }
-const port = Number(args[args.indexOf("--port") + 1] || 8788);
-const host = args[args.indexOf("--host") + 1] || "127.0.0.1";
+let flags;
+try {
+  flags = parseArgs({ args, options: { port: { type: "string" }, host: { type: "string" } } }).values;
+} catch (error) {
+  console.error(`route-gateway: ${error.message}\n${usage}`);
+  process.exit(2);
+}
+// `||` on purpose: an empty --host must not reach listen(), which would bind every interface.
+const port = Number(flags.port || 8788);
+const host = flags.host || "127.0.0.1";
 
 let weights = new Array(40).fill(0);
 try {
